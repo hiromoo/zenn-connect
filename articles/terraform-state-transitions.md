@@ -124,7 +124,13 @@ resource "local_file" "example" {
 }
 ```
 
-**Stateは、Terraformが管理するインフラ構成の台帳です。** 構成上のアドレスと管理対象の実体の対応、および最後に記録した属性を保持します。クラウドの仮想マシンなら、たとえば「構成上のこのアドレスは、クラウド側のこのIDに対応する」という記録が、次の実行で同じ対象を見つける手掛かりになります。この例では、ローカルバックエンドの `terraform.tfstate` に記録が保存されます。 [Terraform Stateの役割](https://developer.hashicorp.com/terraform/language/state/purpose)
+**Stateは、構成に書いたリソースと、実環境の管理対象を結び付ける台帳です。** たとえばEC2のサイズを変えるとき、TerraformはAWS上のどのインスタンスを確認するのでしょうか。
+
+Stateには、Terraform内のアドレス `aws_instance.web` と、AWSが作成時に割り当てたインスタンスIDの対応が残っています。通常の `plan` では、AWS ProviderがそのIDで対象のEC2を読み取ります。Terraformは読み取った設定を構成と照らし合わせ、変更を計画します。 [Terraform Stateの役割](https://developer.hashicorp.com/terraform/language/state/purpose)
+
+仮にコードにインスタンスIDを書けば、その定義がある間は対象を特定できます。では、`aws_instance.web` の定義を消したらどうでしょうか。TerraformはStateに残った対応を使って、以前管理していたEC2を特定できます。そのEC2がまだ存在すれば、次の `plan` で削除を提案します。
+
+Stateには、この対応に加えて、最後に保存したリソースの属性も記録されます。今回の実験では、ローカルバックエンドがその記録を `terraform.tfstate` に保存します。
 
 `.tfvars` の `file_content` は構成を評価するための入力です。一方、`terraform state show` に出てきた `content` は、リソースに記録された属性です。この例では文字列が一致していますが、複数の変数を連結してリソース名に使えば、記録された名前から元の入力の組み合わせを一意に復元できないこともあります。
 
